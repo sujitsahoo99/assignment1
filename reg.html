@@ -4,34 +4,73 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Linear Regression Visualizer & Predictor</title>
+    <!-- Modern Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --bg-color: #f8fafc;
+            /* Modern Color Palette */
+            --primary: #4f46e5; /* Indigo 600 */
+            --primary-hover: #4338ca; /* Indigo 700 */
+            --secondary: #0f172a; /* Slate 900 */
+            --secondary-hover: #1e293b; /* Slate 800 */
+            --accent: #e11d48; /* Rose 600 */
+            
+            --bg-color: #f8fafc; /* Slate 50 */
             --card-bg: #ffffff;
+            
             --text-main: #0f172a;
-            --text-muted: #64748b;
-            --border: #e2e8f0;
-            --error: #ef4444;
-            --success-bg: #e0f2fe;
-            --success-border: #bae6fd;
-            --success-text: #0369a1;
+            --text-muted: #64748b; /* Slate 500 */
+            
+            --border: #e2e8f0; /* Slate 200 */
+            --border-focus: #c7d2fe; /* Indigo 200 */
+            
+            --error-bg: #fef2f2;
+            --error-text: #dc2626;
+            
+            --success-bg: #f0fdf4;
+            --success-border: #bbf7d0;
+            --success-text: #166534;
+
+            --radius: 16px;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05);
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: 'Inter', sans-serif;
         }
 
         body {
             background-color: var(--bg-color);
             color: var(--text-main);
             padding: 2rem;
-            line-height: 1.5;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .header {
+            max-width: 1200px;
+            margin: 0 auto 2rem auto;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--secondary);
+            letter-spacing: -0.025em;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            margin-top: 0.5rem;
         }
 
         .container {
@@ -40,9 +79,10 @@
             display: grid;
             grid-template-columns: 350px 1fr;
             gap: 2rem;
+            align-items: start;
         }
 
-        @media (max-width: 900px) {
+        @media (max-width: 960px) {
             .container {
                 grid-template-columns: 1fr;
             }
@@ -50,123 +90,148 @@
 
         .card {
             background: var(--card-bg);
-            padding: 1.5rem;
-            border-radius: 12px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 2rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-md);
             border: 1px solid var(--border);
         }
 
-        h1, h2, h3 {
-            margin-bottom: 1rem;
-            color: var(--text-main);
+        h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
         .form-group {
-            margin-bottom: 1.25rem;
+            margin-bottom: 1.5rem;
         }
 
         label {
             display: block;
             margin-bottom: 0.5rem;
-            font-weight: 600;
+            font-weight: 500;
             font-size: 0.9rem;
+            color: var(--secondary);
         }
 
         textarea, input[type="number"] {
             width: 100%;
-            padding: 0.75rem;
+            padding: 0.75rem 1rem;
             border: 1px solid var(--border);
-            border-radius: 6px;
-            font-family: monospace;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
             font-size: 0.95rem;
+            background-color: #fbfbfc;
+            transition: all 0.2s ease;
         }
         
         textarea {
-            height: 80px;
+            height: 90px;
             resize: vertical;
         }
 
         textarea:focus, input[type="number"]:focus {
             outline: none;
             border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            background-color: #fff;
+            box-shadow: 0 0 0 4px var(--border-focus);
         }
 
         .help-text {
             font-size: 0.8rem;
             color: var(--text-muted);
-            margin-top: 0.25rem;
+            margin-top: 0.4rem;
         }
 
         button {
             width: 100%;
-            padding: 0.75rem;
+            padding: 0.875rem;
             background-color: var(--primary);
             color: white;
             border: none;
-            border-radius: 6px;
+            border-radius: 8px;
             font-weight: 600;
             font-size: 1rem;
             cursor: pointer;
-            transition: background-color 0.2s;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-sm);
         }
 
         button:hover {
             background-color: var(--primary-hover);
+            transform: translateY(-1px);
         }
 
         button.secondary-btn {
-            background-color: #475569;
+            background-color: var(--secondary);
             margin-top: 0.5rem;
         }
 
         button.secondary-btn:hover {
-            background-color: #334155;
+            background-color: var(--secondary-hover);
         }
 
         .error-msg {
-            color: var(--error);
+            background-color: var(--error-bg);
+            color: var(--error-text);
+            padding: 0.75rem;
+            border-radius: 8px;
             font-size: 0.9rem;
             margin-top: 1rem;
             display: none;
+            font-weight: 500;
+            border: 1px solid #fecaca;
         }
 
         .divider {
-            margin: 2rem 0;
+            margin: 2.5rem 0;
             border: none;
             border-top: 1px solid var(--border);
         }
 
         .prediction-result {
-            margin-top: 1rem;
+            margin-top: 1.5rem;
             padding: 1rem;
             background-color: var(--success-bg);
             border: 1px solid var(--success-border);
             color: var(--success-text);
             border-radius: 8px;
             text-align: center;
-            font-size: 1.1rem;
-            font-weight: bold;
+            font-size: 1.15rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
             display: none;
+            animation: fadeIn 0.3s ease-out;
         }
 
         /* Results Section */
         .results-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1rem;
-            margin-bottom: 2rem;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2.5rem;
         }
 
         .metric-card {
-            background: var(--bg-color);
-            padding: 1rem;
-            border-radius: 8px;
+            background: #ffffff;
+            padding: 1.25rem;
+            border-radius: 12px;
             border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
         }
 
         .metric-title {
-            font-size: 0.85rem;
+            font-size: 0.75rem;
             font-weight: 600;
             color: var(--text-muted);
             text-transform: uppercase;
@@ -174,41 +239,68 @@
         }
 
         .metric-value {
+            font-family: 'JetBrains Mono', monospace;
             font-size: 1.5rem;
             font-weight: 700;
             margin: 0.5rem 0;
-            color: var(--primary);
+            color: var(--secondary);
         }
 
         .metric-desc {
             font-size: 0.8rem;
             color: var(--text-muted);
+            line-height: 1.4;
         }
 
         .equation-box {
-            background: #1e293b;
+            background: linear-gradient(135deg, var(--secondary) 0%, #1e293b 100%);
             color: #f8fafc;
-            padding: 1rem;
-            border-radius: 8px;
+            padding: 1.5rem;
+            border-radius: 12px;
             text-align: center;
-            font-size: 1.25rem;
-            font-family: monospace;
-            margin-bottom: 2rem;
+            font-size: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: 2.5rem;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .equation-box::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            pointer-events: none;
         }
 
         .chart-container {
             position: relative;
-            height: 400px;
+            height: 450px;
             width: 100%;
+            padding: 1rem;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
         }
     </style>
 </head>
 <body>
 
+    <div class="header">
+        <h1>Linear Regression Visualizer</h1>
+        <p>Input your dataset, analyze metrics, and predict future outcomes.</p>
+    </div>
+
     <div class="container">
         <!-- Input Sidebar -->
         <aside class="card">
-            <h2>Model Data</h2>
+            <h2>Data Input</h2>
             <div class="form-group">
                 <label for="xInput">Independent Variable (X)</label>
                 <textarea id="xInput" placeholder="1, 2, 3, 4, 5">1, 2, 3, 4, 5</textarea>
@@ -230,7 +322,7 @@
             <div class="form-group">
                 <label for="predictX">Test Value (X)</label>
                 <input type="number" id="predictX" placeholder="e.g. 6" step="any">
-                <div class="help-text">Enter an X value to predict its Y counterpart.</div>
+                <div class="help-text">Enter an X value to predict its Y counterpart based on the model.</div>
             </div>
             <button class="secondary-btn" onclick="predictY()">Calculate Y</button>
             
@@ -248,34 +340,34 @@
                 <div class="metric-card">
                     <div class="metric-title">Intercept (B₀)</div>
                     <div class="metric-value" id="val-b0">0.000</div>
-                    <div class="metric-desc">The expected value of Y when X is 0.</div>
+                    <div class="metric-desc">Expected value of Y when X is 0.</div>
                 </div>
                 <div class="metric-card">
-                    <div class="metric-title">Coefficient (B₁)</div>
+                    <div class="metric-title">Slope (B₁)</div>
                     <div class="metric-value" id="val-b1">0.000</div>
-                    <div class="metric-desc">The average change in Y for a one-unit increase in X.</div>
+                    <div class="metric-desc">Average change in Y for a one-unit increase in X.</div>
                 </div>
 
                 <!-- Errors -->
                 <div class="metric-card">
                     <div class="metric-title">MAE</div>
                     <div class="metric-value" id="val-mae">0.000</div>
-                    <div class="metric-desc">Mean Absolute Error: The average absolute difference between predicted and actual values. Lower is better.</div>
+                    <div class="metric-desc">Mean Absolute Error. Lower is better.</div>
                 </div>
                 <div class="metric-card">
                     <div class="metric-title">MSE</div>
                     <div class="metric-value" id="val-mse">0.000</div>
-                    <div class="metric-desc">Mean Squared Error: Averages the squared differences. Penalizes larger errors heavily.</div>
+                    <div class="metric-desc">Mean Squared Error. Penalizes larger errors.</div>
                 </div>
                 <div class="metric-card">
                     <div class="metric-title">RMSE</div>
                     <div class="metric-value" id="val-rmse">0.000</div>
-                    <div class="metric-desc">Root Mean Squared Error: The square root of MSE. Returns the error metric to the original units of Y.</div>
+                    <div class="metric-desc">Root Mean Squared Error. Scaled to original units.</div>
                 </div>
                 <div class="metric-card">
                     <div class="metric-title">R² Score</div>
                     <div class="metric-value" id="val-r2">0.000</div>
-                    <div class="metric-desc">Coefficient of Determination: Proportion of variance in Y explained by X. Closer to 1.0 is better.</div>
+                    <div class="metric-desc">Variance explained. Closer to 1.0 is better.</div>
                 </div>
             </div>
 
@@ -323,11 +415,11 @@
                 return;
             }
             if (x.some(isNaN) || y.some(isNaN)) {
-                showError("Invalid input: Please ensure all values are numbers.");
+                showError("Invalid input: Please ensure all values are valid numbers.");
                 return;
             }
             if (x.length < 2) {
-                showError("Please enter at least 2 data points for a regression line.");
+                showError("Please enter at least 2 data points to form a regression line.");
                 return;
             }
 
@@ -347,7 +439,7 @@
             }
 
             if (denominator === 0) {
-                showError("Variance of X is 0. Cannot calculate regression.");
+                showError("Variance of X is 0. Cannot calculate a meaningful regression line.");
                 return;
             }
 
@@ -386,7 +478,7 @@
             drawChart(x, y, currentB0, currentB1);
         }
 
-        // New Prediction Function
+        // Prediction Function
         function predictY() {
             const resultBox = document.getElementById('predictionResult');
             
@@ -417,8 +509,8 @@
 
         function updateUI(b0, b1, mae, mse, rmse, r2) {
             const sign = b1 >= 0 ? '+' : '-';
-            document.getElementById('equationDisplay').textContent = 
-                `y = ${b0.toFixed(4)} ${sign} ${Math.abs(b1).toFixed(4)}x`;
+            document.getElementById('equationDisplay').innerHTML = 
+                `<span style="color: #94a3b8;">y =</span> ${b0.toFixed(4)} <span style="color: #e11d48;">${sign}</span> ${Math.abs(b1).toFixed(4)}<span style="color: #94a3b8;">x</span>`;
 
             document.getElementById('val-b0').textContent = b0.toFixed(4);
             document.getElementById('val-b1').textContent = b1.toFixed(4);
@@ -449,23 +541,30 @@
                 chartInstance.destroy();
             }
 
+            // Set global font for Chart.js
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = '#64748b';
+
             chartInstance = new Chart(ctx, {
                 type: 'scatter',
                 data: {
                     datasets: [{
                         label: 'Actual Data Points',
                         data: scatterData,
-                        backgroundColor: '#2563eb',
+                        backgroundColor: '#4f46e5', // Indigo 600
                         pointRadius: 6,
-                        pointHoverRadius: 8
+                        pointHoverRadius: 9,
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
                     }, {
                         type: 'line',
-                        label: 'Regression Line (Best Fit)',
+                        label: 'Regression Line',
                         data: lineData,
-                        borderColor: '#ef4444',
+                        borderColor: '#e11d48', // Rose 600
                         borderWidth: 2,
                         fill: false,
                         pointRadius: 0,
+                        borderDash: [5, 5],
                         tension: 0
                     }]
                 },
@@ -475,26 +574,49 @@
                     plugins: {
                         legend: {
                             position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20,
+                                font: {
+                                    weight: 500
+                                }
+                            }
                         },
                         tooltip: {
+                            backgroundColor: '#0f172a',
+                            titleFont: { size: 13, family: "'Inter', sans-serif" },
+                            bodyFont: { size: 13, family: "'JetBrains Mono', monospace" },
+                            padding: 12,
+                            cornerRadius: 8,
+                            displayColors: false,
                             callbacks: {
                                 label: function(context) {
-                                    return `(${context.parsed.x.toFixed(2)}, ${context.parsed.y.toFixed(2)})`;
+                                    return `X: ${context.parsed.x.toFixed(2)} | Y: ${context.parsed.y.toFixed(2)}`;
                                 }
                             }
                         }
                     },
                     scales: {
                         x: {
+                            grid: {
+                                color: '#f1f5f9',
+                                drawBorder: false,
+                            },
                             title: {
                                 display: true,
-                                text: 'Independent Variable (X)'
+                                text: 'Independent Variable (X)',
+                                font: { weight: 600 }
                             }
                         },
                         y: {
+                            grid: {
+                                color: '#f1f5f9',
+                                drawBorder: false,
+                            },
                             title: {
                                 display: true,
-                                text: 'Dependent Variable (Y)'
+                                text: 'Dependent Variable (Y)',
+                                font: { weight: 600 }
                             }
                         }
                     }
