@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linear Regression Visualizer & Predictor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --error: #ef4444;
+            --success-bg: #e0f2fe;
+            --success-border: #bae6fd;
+            --success-text: #0369a1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 2rem;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid var(--border);
+        }
+
+        h1, h2, h3 {
+            margin-bottom: 1rem;
+            color: var(--text-main);
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        textarea, input[type="number"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.95rem;
+        }
+        
+        textarea {
+            height: 80px;
+            resize: vertical;
+        }
+
+        textarea:focus, input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .help-text {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        button {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button.secondary-btn {
+            background-color: #475569;
+            margin-top: 0.5rem;
+        }
+
+        button.secondary-btn:hover {
+            background-color: #334155;
+        }
+
+        .error-msg {
+            color: var(--error);
+            font-size: 0.9rem;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .divider {
+            margin: 2rem 0;
+            border: none;
+            border-top: 1px solid var(--border);
+        }
+
+        .prediction-result {
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: var(--success-bg);
+            border: 1px solid var(--success-border);
+            color: var(--success-text);
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            display: none;
+        }
+
+        /* Results Section */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: var(--bg-color);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .metric-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0.5rem 0;
+            color: var(--primary);
+        }
+
+        .metric-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .equation-box {
+            background: #1e293b;
+            color: #f8fafc;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.25rem;
+            font-family: monospace;
+            margin-bottom: 2rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Input Sidebar -->
+        <aside class="card">
+            <h2>Model Data</h2>
+            <div class="form-group">
+                <label for="xInput">Independent Variable (X)</label>
+                <textarea id="xInput" placeholder="1, 2, 3, 4, 5">1, 2, 3, 4, 5</textarea>
+                <div class="help-text">Enter numbers separated by commas.</div>
+            </div>
+            
+            <div class="form-group">
+                <label for="yInput">Dependent Variable (Y)</label>
+                <textarea id="yInput" placeholder="2, 4, 5, 4, 5">2, 4, 5, 4, 5</textarea>
+                <div class="help-text">Enter numbers separated by commas.</div>
+            </div>
+
+            <button onclick="calculateRegression()">Visualize Regression</button>
+            <div id="errorBox" class="error-msg"></div>
+
+            <hr class="divider">
+
+            <h2>Predict Value</h2>
+            <div class="form-group">
+                <label for="predictX">Test Value (X)</label>
+                <input type="number" id="predictX" placeholder="e.g. 6" step="any">
+                <div class="help-text">Enter an X value to predict its Y counterpart.</div>
+            </div>
+            <button class="secondary-btn" onclick="predictY()">Calculate Y</button>
+            
+            <div id="predictionResult" class="prediction-result"></div>
+        </aside>
+
+        <!-- Visualization & Results Main Area -->
+        <main class="card" id="resultsArea">
+            <div class="equation-box" id="equationDisplay">
+                y = B₀ + B₁x
+            </div>
+
+            <div class="results-grid">
+                <!-- Parameters -->
+                <div class="metric-card">
+                    <div class="metric-title">Intercept (B₀)</div>
+                    <div class="metric-value" id="val-b0">0.000</div>
+                    <div class="metric-desc">The expected value of Y when X is 0.</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Coefficient (B₁)</div>
+                    <div class="metric-value" id="val-b1">0.000</div>
+                    <div class="metric-desc">The average change in Y for a one-unit increase in X.</div>
+                </div>
+
+                <!-- Errors -->
+                <div class="metric-card">
+                    <div class="metric-title">MAE</div>
+                    <div class="metric-value" id="val-mae">0.000</div>
+                    <div class="metric-desc">Mean Absolute Error: The average absolute difference between predicted and actual values. Lower is better.</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">MSE</div>
+                    <div class="metric-value" id="val-mse">0.000</div>
+                    <div class="metric-desc">Mean Squared Error: Averages the squared differences. Penalizes larger errors heavily.</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">RMSE</div>
+                    <div class="metric-value" id="val-rmse">0.000</div>
+                    <div class="metric-desc">Root Mean Squared Error: The square root of MSE. Returns the error metric to the original units of Y.</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">R² Score</div>
+                    <div class="metric-value" id="val-r2">0.000</div>
+                    <div class="metric-desc">Coefficient of Determination: Proportion of variance in Y explained by X. Closer to 1.0 is better.</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="regressionChart"></canvas>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let chartInstance = null;
+        
+        // Global variables to store current model parameters
+        let currentB0 = null;
+        let currentB1 = null;
+
+        function parseInput(inputStr) {
+            return inputStr.split(',')
+                .map(item => item.trim())
+                .filter(item => item !== '')
+                .map(Number);
+        }
+
+        function calculateRegression() {
+            const errorBox = document.getElementById('errorBox');
+            errorBox.style.display = 'none';
+            
+            // Clear previous predictions
+            document.getElementById('predictionResult').style.display = 'none';
+            document.getElementById('predictX').value = '';
+
+            const xInput = document.getElementById('xInput').value;
+            const yInput = document.getElementById('yInput').value;
+
+            const x = parseInput(xInput);
+            const y = parseInput(yInput);
+
+            // Validation
+            if (x.length === 0 || y.length === 0) {
+                showError("Please enter data points.");
+                return;
+            }
+            if (x.length !== y.length) {
+                showError(`Data mismatch: X has ${x.length} items, Y has ${y.length} items.`);
+                return;
+            }
+            if (x.some(isNaN) || y.some(isNaN)) {
+                showError("Invalid input: Please ensure all values are numbers.");
+                return;
+            }
+            if (x.length < 2) {
+                showError("Please enter at least 2 data points for a regression line.");
+                return;
+            }
+
+            const n = x.length;
+            
+            // 1. Calculate Means
+            const xMean = x.reduce((a, b) => a + b, 0) / n;
+            const yMean = y.reduce((a, b) => a + b, 0) / n;
+
+            // 2. Calculate Beta 1 (Slope) and Beta 0 (Intercept)
+            let numerator = 0;
+            let denominator = 0;
+            
+            for (let i = 0; i < n; i++) {
+                numerator += (x[i] - xMean) * (y[i] - yMean);
+                denominator += Math.pow((x[i] - xMean), 2);
+            }
+
+            if (denominator === 0) {
+                showError("Variance of X is 0. Cannot calculate regression.");
+                return;
+            }
+
+            currentB1 = numerator / denominator;
+            currentB0 = yMean - (currentB1 * xMean);
+
+            // 3. Calculate Predictions and Errors
+            let yPred = [];
+            let maeSum = 0;
+            let mseSum = 0;
+            let ssTot = 0;
+            let ssRes = 0;
+
+            for (let i = 0; i < n; i++) {
+                const pred = currentB0 + (currentB1 * x[i]);
+                yPred.push(pred);
+
+                const error = y[i] - pred;
+                maeSum += Math.abs(error);
+                mseSum += Math.pow(error, 2);
+                
+                ssRes += Math.pow(error, 2);
+                ssTot += Math.pow(y[i] - yMean, 2);
+            }
+
+            // Metrics
+            const mae = maeSum / n;
+            const mse = mseSum / n;
+            const rmse = Math.sqrt(mse);
+            const r2 = ssTot === 0 ? 1 : 1 - (ssRes / ssTot);
+
+            // 4. Update UI
+            updateUI(currentB0, currentB1, mae, mse, rmse, r2);
+            
+            // 5. Draw Chart
+            drawChart(x, y, currentB0, currentB1);
+        }
+
+        // New Prediction Function
+        function predictY() {
+            const resultBox = document.getElementById('predictionResult');
+            
+            if (currentB0 === null || currentB1 === null) {
+                alert("Please visualize the regression model first before predicting.");
+                return;
+            }
+
+            const xVal = parseFloat(document.getElementById('predictX').value);
+            
+            if (isNaN(xVal)) {
+                alert("Please enter a valid number for X.");
+                return;
+            }
+
+            // y = B0 + B1x
+            const predictedY = currentB0 + (currentB1 * xVal);
+            
+            resultBox.innerHTML = `Predicted Y = ${predictedY.toFixed(4)}`;
+            resultBox.style.display = 'block';
+        }
+
+        function showError(msg) {
+            const errorBox = document.getElementById('errorBox');
+            errorBox.textContent = msg;
+            errorBox.style.display = 'block';
+        }
+
+        function updateUI(b0, b1, mae, mse, rmse, r2) {
+            const sign = b1 >= 0 ? '+' : '-';
+            document.getElementById('equationDisplay').textContent = 
+                `y = ${b0.toFixed(4)} ${sign} ${Math.abs(b1).toFixed(4)}x`;
+
+            document.getElementById('val-b0').textContent = b0.toFixed(4);
+            document.getElementById('val-b1').textContent = b1.toFixed(4);
+            document.getElementById('val-mae').textContent = mae.toFixed(4);
+            document.getElementById('val-mse').textContent = mse.toFixed(4);
+            document.getElementById('val-rmse').textContent = rmse.toFixed(4);
+            document.getElementById('val-r2').textContent = r2.toFixed(4);
+        }
+
+        function drawChart(x, y, b0, b1) {
+            const ctx = document.getElementById('regressionChart').getContext('2d');
+            
+            const scatterData = x.map((val, index) => ({ x: val, y: y[index] }));
+            
+            const xMin = Math.min(...x);
+            const xMax = Math.max(...x);
+            
+            const padding = (xMax - xMin) * 0.1 || 1;
+            const lineStartX = xMin - padding;
+            const lineEndX = xMax + padding;
+
+            const lineData = [
+                { x: lineStartX, y: b0 + (b1 * lineStartX) },
+                { x: lineEndX, y: b0 + (b1 * lineEndX) }
+            ];
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Actual Data Points',
+                        data: scatterData,
+                        backgroundColor: '#2563eb',
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }, {
+                        type: 'line',
+                        label: 'Regression Line (Best Fit)',
+                        data: lineData,
+                        borderColor: '#ef4444',
+                        borderWidth: 2,
+                        fill: false,
+                        pointRadius: 0,
+                        tension: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `(${context.parsed.x.toFixed(2)}, ${context.parsed.y.toFixed(2)})`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Independent Variable (X)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Dependent Variable (Y)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        window.onload = calculateRegression;
+    </script>
+</body>
+</html>
